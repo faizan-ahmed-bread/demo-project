@@ -7,6 +7,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 public class OrderManagementDemoApplication {
 
     public static void main(String[] args) {
+        System.out.println("java main class");
         SpringApplication.run(OrderManagementDemoApplication.class, args);
     }
 
