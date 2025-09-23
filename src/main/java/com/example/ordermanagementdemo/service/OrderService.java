@@ -136,6 +136,21 @@ public class OrderService {
         );
     }
 
+    // Adding another Helper method to map Order entity to OrderDto
+    private OrderDto convertToDtoDummy(Order order) {
+        List<OrderItemDto> itemDtos = order.getItems().stream()
+                .map(this::convertToItemDto) // Map each OrderItem to OrderItemDto
+                .collect(Collectors.toList());
+
+        return new OrderDto(
+                order.getId(),
+                order.getOrderDate(),
+                order.getStatus(),
+                order.getTotalAmount(),
+                itemDtos // Include mapped items
+        );
+    }
+    
     // Helper method to map OrderItem entity to OrderItemDto
     private OrderItemDto convertToItemDto(OrderItem item) {
         // Ensure product is loaded if needed for productName
