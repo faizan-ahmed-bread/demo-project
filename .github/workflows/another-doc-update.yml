@@ -1,0 +1,55 @@
+name: Trigger Living Documentation Update
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  trigger_update:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Capture the Full Diff
+        id: get_diff
+        run: |
+          echo "full_diff<<EOF" >> $GITHUB_OUTPUT
+          git diff ${{ github.event.before }} ${{ github.event.after }} >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
+
+      - name: Get Changed Files with Content
+        id: get_files
+        run: |
+          FILES=$(git diff --name-only ${{ github.event.before }} ${{ github.event.after }})
+          JSON_ARRAY="[]"
+          for FILE in $FILES; do
+            if [ -f "$FILE" ]; then
+              CONTENT=$(jq -Rs . < "$FILE")
+              JSON_ARRAY=$(jq --arg path "$FILE" --arg content "$CONTENT" \
+                '. += [{"path": $path, "content": $content}]' <<< "$JSON_ARRAY")
+            fi
+          done
+          echo "files_json=$JSON_ARRAY" >> $GITHUB_OUTPUT
+
+      - name: Trigger Documentation Update
+        env:
+          API_ENDPOINT: ${{ secrets.DOCS_API_ENDPOINT }}
+          GIT_DIFF: ${{ steps.get_diff.outputs.full_diff }}
+          FILES_JSON: ${{ steps.get_files.outputs.files_json }}
+        run: |
+          JSON_PAYLOAD=$(jq -n \
+            --arg repo "${{ github.repository }}" \
+            --arg sha "${{ github.sha }}" \
+            --arg diff "$GIT_DIFF" \
+            --argjson files "$FILES_JSON" \
+            '{repository_name: $repo, commit_sha: $sha, git_diff: $diff, changed_files: $files}')
+
+          curl -X POST \
+            -H "Content-Type: application/json" \
+            -d "$JSON_PAYLOAD" \
+            "$API_ENDPOINT"
