@@ -137,7 +137,7 @@ public class OrderService {
     }
 
     // Adding another Helper method to map Order entity to OrderDto
-    private OrderDto convertToDtoDummy(Order order) {
+    private OrderDto convertToDtoAnotherDummy(Order order) {
         List<OrderItemDto> itemDtos = order.getItems().stream()
                 .map(this::convertToItemDto) // Map each OrderItem to OrderItemDto
                 .collect(Collectors.toList());
