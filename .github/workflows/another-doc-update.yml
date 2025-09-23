@@ -1,4 +1,4 @@
-name: Trigger Living Documentation Update
+name: Trigger another Living Documentation Update
 
 on:
   push:
@@ -15,6 +15,7 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Step 1: Capture the git diff.
       - name: Capture the Full Diff
         id: get_diff
         run: |
@@ -22,6 +23,7 @@ jobs:
           git diff ${{ github.event.before }} ${{ github.event.after }} >> $GITHUB_OUTPUT
           echo "EOF" >> $GITHUB_OUTPUT
 
+      # Step 2: Capture changed files and their final contents.
       - name: Get Changed Files with Content
         id: get_files
         run: |
@@ -34,8 +36,10 @@ jobs:
                 '. += [{"path": $path, "content": $content}]' <<< "$JSON_ARRAY")
             fi
           done
-          echo "files_json=$JSON_ARRAY" >> $GITHUB_OUTPUT
+          # Remove newlines for GitHub output compatibility
+          echo "files_json=$(echo "$JSON_ARRAY" | tr -d '\n')" >> $GITHUB_OUTPUT
 
+      # Step 3: Send the diff and changed files to your documentation update server.
       - name: Trigger Documentation Update
         env:
           API_ENDPOINT: ${{ secrets.DOCS_API_ENDPOINT }}
